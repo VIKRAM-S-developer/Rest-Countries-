@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>MealDB App</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Segoe UI", sans-serif;
+      background: linear-gradient(135deg, #ff7e5f, #6a11cb);
+      min-height: 100vh;
+      padding: 30px;
+    }
+
+    h1 {
+      text-align: center;
+      color: white;
+      margin-bottom: 20px;
+      font-size: 36px;
+    }
+
+    input {
+      display: block;
+      margin: 0 auto 25px;
+      padding: 12px 20px;
+      width: 250px;
+      border-radius: 30px;
+      border: none;
+      outline: none;
+      transition: all 0.3s ease;
+    }
+
+    input:focus {
+      width: 300px;
+      box-shadow: 0 0 15px rgba(255,255,255,0.6);
+    }
+
+    .meals {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 25px;
+    }
+
+    .card {
+      background: rgba(255,255,255,0.9);
+      border-radius: 20px;
+      padding: 12px;
+      cursor: pointer;
+      transition: 0.3s ease;
+      box-shadow: 0 20px 35px rgba(0,0,0,0.25);
+    }
+
+    .card:hover {
+      transform: translateY(-10px) scale(1.04);
+      box-shadow: 0 30px 50px rgba(0,0,0,0.4);
+    }
+
+    .card img {
+      width: 100%;
+      border-radius: 16px;
+      transition: 0.3s;
+    }
+
+    .card:hover img {
+      transform: scale(1.05);
+    }
+
+    .card h3 {
+      margin-top: 10px;
+      color: #6a11cb;
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.65);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .modal-content {
+      background: white;
+      width: 400px;
+      max-height: 80vh;
+      overflow-y: auto;
+      padding: 25px;
+      border-radius: 25px;
+      position: relative;
+      animation: pop 0.3s ease;
+    }
+
+    @keyframes pop {
+      from { transform: scale(0.9); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .close {
+      position: absolute;
+      right: 20px;
+      top: 15px;
+      font-size: 20px;
+      cursor: pointer;
+      color: red;
+    }
+
+    ul {
+      padding-left: 18px;
+    }
+
+  </style>
+</head>
+
+<body>
+
+  <h1>Meal DB App</h1>
+
+  <input type="text" id="searchInput" placeholder="Search meals..." />
+
+  <div class="meals" id="mealsContainer"></div>
+
+  <script>
+    const container = document.getElementById("mealsContainer");
+    const searchInput = document.getElementById("searchInput");
+
+    async function fetchMeals(query = "a") {
+      try {
+        const res = await fetch(
+          `https://www.themealdb.com/api/json/v1/1/search.php?s=${query}`
+        );
+        const data = await res.json();
+        displayMeals(data.meals || []);
+      } catch (err) {
+        container.innerHTML = "<p style='color:white'>Error loading meals</p>";
+      }
+    }
+
+    function displayMeals(meals) {
+      container.innerHTML = "";
+
+      meals.forEach(meal => {
+        const card = document.createElement("div");
+        card.classList.add("card");
+
+        card.innerHTML = `
+          <img src="${meal.strMealThumb}" />
+          <h3>${meal.strMeal}</h3>
+        `;
+
+        card.onclick = () => showModal(meal);
+
+        container.appendChild(card);
+      });
+    }
+
+    function showModal(meal) {
+      const modal = document.createElement("div");
+      modal.classList.add("modal");
+
+      modal.innerHTML = `
+        <div class="modal-content">
+          <span class="close">&times;</span>
+          <h2>${meal.strMeal}</h2>
+          <p><b>Category:</b> ${meal.strCategory}</p>
+          <p><b>Area:</b> ${meal.strArea}</p>
+          <h3>Ingredients:</h3>
+          <ul>
+            ${generateIngredients(meal)}
+          </ul>
+        </div>
+      `;
+
+      document.body.appendChild(modal);
+
+      modal.querySelector(".close").onclick = () => modal.remove();
+      modal.onclick = (e) => {
+        if (e.target === modal) modal.remove();
+      };
+    }
+
+    function generateIngredients(meal) {
+      let ingredients = "";
+      for (let i = 1; i <= 20; i++) {
+        const ingredient = meal["strIngredient" + i];
+        const measure = meal["strMeasure" + i];
+        if (ingredient) {
+          ingredients += `<li>${ingredient} - ${measure}</li>`;
+        }
+      }
+      return ingredients;
+    }
+
+    searchInput.addEventListener("input", (e) => {
+      fetchMeals(e.target.value);
+    });
+
+   // fetchMeals();
+  </script>
+
+</body>
+</html>
